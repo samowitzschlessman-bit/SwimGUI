@@ -1,0 +1,339 @@
+local plr = game:GetService("Players").LocalPlayer
+local char = plr.Character or plr.CharacterAdded:Wait()
+local root = char:WaitForChild("HumanoidRootPart")
+local humanoid = char:WaitForChild("Humanoid")
+local cam = workspace.CurrentCamera
+local run = game:GetService("RunService")
+
+local tool = Instance.new("Tool")
+local vel
+local event
+local swimEnabled = false
+local swimMode = "direct"
+
+tool.Name = "Swim"
+tool.RequiresHandle = false
+
+local speed = 17.5
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "SwimGUI"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = plr.PlayerGui
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 230, 0, 155)
+frame.Position = UDim2.new(0, 20, 0, 20)
+frame.BackgroundColor3 = Color3.fromRGB(26, 26, 46)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.Parent = screenGui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
+local fs = Instance.new("UIStroke", frame)
+fs.Color = Color3.fromRGB(42, 42, 74)
+fs.Thickness = 1
+
+-- Заголовок
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 32)
+titleBar.BackgroundColor3 = Color3.fromRGB(15, 15, 35)
+titleBar.BorderSizePixel = 0
+titleBar.ZIndex = 2
+titleBar.Parent = frame
+Instance.new("UICorner", titleBar).CornerRadius = UDim.new(0, 10)
+
+local titlePatch = Instance.new("Frame")
+titlePatch.Size = UDim2.new(1, 0, 0.5, 0)
+titlePatch.Position = UDim2.new(0, 0, 0.5, 0)
+titlePatch.BackgroundColor3 = Color3.fromRGB(15, 15, 35)
+titlePatch.BorderSizePixel = 0
+titlePatch.ZIndex = 2
+titlePatch.Parent = titleBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -70, 1, 0)
+titleLabel.Position = UDim2.new(0, 12, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Swim Tool"
+titleLabel.TextColor3 = Color3.fromRGB(160, 160, 192)
+titleLabel.TextSize = 13
+titleLabel.Font = Enum.Font.GothamMedium
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.ZIndex = 3
+titleLabel.Parent = titleBar
+
+-- Кнопка минимизировать
+local minimizeBtn = Instance.new("TextButton")
+minimizeBtn.Size = UDim2.new(0, 26, 0, 26)
+minimizeBtn.Position = UDim2.new(1, -58, 0, 3)
+minimizeBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 80)
+minimizeBtn.BorderSizePixel = 0
+minimizeBtn.Text = "-"
+minimizeBtn.TextColor3 = Color3.fromRGB(160, 160, 200)
+minimizeBtn.TextSize = 16
+minimizeBtn.Font = Enum.Font.GothamBold
+minimizeBtn.ZIndex = 4
+minimizeBtn.Parent = titleBar
+Instance.new("UICorner", minimizeBtn).CornerRadius = UDim.new(0, 5)
+
+-- Кнопка закрыть
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 26, 0, 26)
+closeBtn.Position = UDim2.new(1, -29, 0, 3)
+closeBtn.BackgroundColor3 = Color3.fromRGB(140, 40, 40)
+closeBtn.BorderSizePixel = 0
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 180, 180)
+closeBtn.TextSize = 12
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.ZIndex = 4
+closeBtn.Parent = titleBar
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 5)
+
+-- Тело
+local body = Instance.new("Frame")
+body.Size = UDim2.new(1, 0, 1, -32)
+body.Position = UDim2.new(0, 0, 0, 32)
+body.BackgroundTransparency = 1
+body.Parent = frame
+
+local authorLabel = Instance.new("TextLabel")
+authorLabel.Size = UDim2.new(1, -16, 0, 18)
+authorLabel.Position = UDim2.new(0, 10, 0, 6)
+authorLabel.BackgroundTransparency = 1
+authorLabel.Text = "By @zood3llotgk"
+authorLabel.TextColor3 = Color3.fromRGB(90, 90, 130)
+authorLabel.TextSize = 11
+authorLabel.Font = Enum.Font.Gotham
+authorLabel.TextXAlignment = Enum.TextXAlignment.Left
+authorLabel.Parent = body
+
+local divider = Instance.new("Frame")
+divider.Size = UDim2.new(1, -20, 0, 1)
+divider.Position = UDim2.new(0, 10, 0, 28)
+divider.BackgroundColor3 = Color3.fromRGB(42, 42, 74)
+divider.BorderSizePixel = 0
+divider.Parent = body
+
+local swimLabel = Instance.new("TextLabel")
+swimLabel.Size = UDim2.new(0.6, 0, 0, 26)
+swimLabel.Position = UDim2.new(0, 10, 0, 34)
+swimLabel.BackgroundTransparency = 1
+swimLabel.Text = "Swim: OFF"
+swimLabel.TextColor3 = Color3.fromRGB(192, 192, 224)
+swimLabel.TextSize = 13
+swimLabel.Font = Enum.Font.GothamMedium
+swimLabel.TextXAlignment = Enum.TextXAlignment.Left
+swimLabel.Parent = body
+
+local toggleBg = Instance.new("Frame")
+toggleBg.Size = UDim2.new(0, 44, 0, 24)
+toggleBg.Position = UDim2.new(1, -54, 0, 37)
+toggleBg.BackgroundColor3 = Color3.fromRGB(42, 42, 90)
+toggleBg.BorderSizePixel = 0
+toggleBg.Parent = body
+Instance.new("UICorner", toggleBg).CornerRadius = UDim.new(0, 12)
+local tStroke = Instance.new("UIStroke", toggleBg)
+tStroke.Color = Color3.fromRGB(58, 58, 106)
+tStroke.Thickness = 1
+
+local thumb = Instance.new("Frame")
+thumb.Size = UDim2.new(0, 16, 0, 16)
+thumb.Position = UDim2.new(0, 4, 0, 4)
+thumb.BackgroundColor3 = Color3.fromRGB(80, 80, 160)
+thumb.BorderSizePixel = 0
+thumb.Parent = toggleBg
+Instance.new("UICorner", thumb).CornerRadius = UDim.new(1, 0)
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, 0, 1, 0)
+toggleBtn.BackgroundTransparency = 1
+toggleBtn.Text = ""
+toggleBtn.ZIndex = 5
+toggleBtn.Parent = toggleBg
+
+local divider2 = Instance.new("Frame")
+divider2.Size = UDim2.new(1, -20, 0, 1)
+divider2.Position = UDim2.new(0, 10, 0, 68)
+divider2.BackgroundColor3 = Color3.fromRGB(42, 42, 74)
+divider2.BorderSizePixel = 0
+divider2.Parent = body
+
+local btnDirect = Instance.new("TextButton")
+btnDirect.Size = UDim2.new(0.47, 0, 0, 28)
+btnDirect.Position = UDim2.new(0, 10, 0, 76)
+btnDirect.BackgroundColor3 = Color3.fromRGB(34, 85, 204)
+btnDirect.BorderSizePixel = 0
+btnDirect.Text = "Плыть"
+btnDirect.TextColor3 = Color3.fromRGB(200, 220, 255)
+btnDirect.TextSize = 12
+btnDirect.Font = Enum.Font.GothamMedium
+btnDirect.Parent = body
+Instance.new("UICorner", btnDirect).CornerRadius = UDim.new(0, 6)
+
+local btnTool = Instance.new("TextButton")
+btnTool.Size = UDim2.new(0.47, 0, 0, 28)
+btnTool.Position = UDim2.new(0.53, -10, 0, 76)
+btnTool.BackgroundColor3 = Color3.fromRGB(42, 42, 74)
+btnTool.BorderSizePixel = 0
+btnTool.Text = "Инвентарь"
+btnTool.TextColor3 = Color3.fromRGB(140, 140, 180)
+btnTool.TextSize = 12
+btnTool.Font = Enum.Font.GothamMedium
+btnTool.Parent = body
+Instance.new("UICorner", btnTool).CornerRadius = UDim.new(0, 6)
+
+local modeHint = Instance.new("TextLabel")
+modeHint.Size = UDim2.new(1, -20, 0, 16)
+modeHint.Position = UDim2.new(0, 10, 0, 108)
+modeHint.BackgroundTransparency = 1
+modeHint.Text = "Режим: прямое плавание"
+modeHint.TextColor3 = Color3.fromRGB(80, 120, 200)
+modeHint.TextSize = 10
+modeHint.Font = Enum.Font.Gotham
+modeHint.TextXAlignment = Enum.TextXAlignment.Left
+modeHint.Parent = body
+
+-- Логика плавания
+local function startSwimDirect()
+    if vel then vel:Destroy() end
+    vel = Instance.new("BodyVelocity")
+    vel.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+    vel.P = 1000000
+    vel.Parent = root
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
+    humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
+    if event then event:Disconnect() end
+    event = run.Heartbeat:Connect(function()
+        local cf = cam.CFrame.Rotation
+        local dir = cf:VectorToObjectSpace(humanoid.MoveDirection * speed)
+        local direction
+        if dir.Magnitude == 0 then
+            direction = Vector3.new(0, 0, 0)
+        else
+            direction = cf:VectorToWorldSpace(Vector3.new(dir.X, 0, dir.Z).Unit * dir.Magnitude)
+        end
+        vel.Velocity = direction
+        humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
+    end)
+end
+
+local function stopSwimDirect()
+    if event then event:Disconnect(); event = nil end
+    if vel then vel:Destroy(); vel = nil end
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, true)
+end
+
+local function setSwim(state)
+    swimEnabled = state
+    if swimEnabled then
+        toggleBg.BackgroundColor3 = Color3.fromRGB(34, 85, 204)
+        tStroke.Color = Color3.fromRGB(51, 102, 238)
+        thumb.Position = UDim2.new(0, 24, 0, 4)
+        thumb.BackgroundColor3 = Color3.fromRGB(136, 170, 255)
+        swimLabel.Text = "Swim: ON"
+        swimLabel.TextColor3 = Color3.fromRGB(136, 170, 255)
+        if swimMode == "direct" then
+            startSwimDirect()
+        else
+            tool.Parent = plr.Backpack
+        end
+    else
+        toggleBg.BackgroundColor3 = Color3.fromRGB(42, 42, 90)
+        tStroke.Color = Color3.fromRGB(58, 58, 106)
+        thumb.Position = UDim2.new(0, 4, 0, 4)
+        thumb.BackgroundColor3 = Color3.fromRGB(80, 80, 160)
+        swimLabel.Text = "Swim: OFF"
+        swimLabel.TextColor3 = Color3.fromRGB(192, 192, 224)
+        if swimMode == "direct" then
+            stopSwimDirect()
+        else
+            tool.Parent = nil
+        end
+    end
+end
+
+local function setMode(mode)
+    if swimEnabled then
+        if swimMode == "direct" then
+            stopSwimDirect()
+        else
+            tool.Parent = nil
+        end
+        swimEnabled = false
+        toggleBg.BackgroundColor3 = Color3.fromRGB(42, 42, 90)
+        tStroke.Color = Color3.fromRGB(58, 58, 106)
+        thumb.Position = UDim2.new(0, 4, 0, 4)
+        thumb.BackgroundColor3 = Color3.fromRGB(80, 80, 160)
+        swimLabel.Text = "Swim: OFF"
+        swimLabel.TextColor3 = Color3.fromRGB(192, 192, 224)
+    end
+    swimMode = mode
+    if mode == "direct" then
+        btnDirect.BackgroundColor3 = Color3.fromRGB(34, 85, 204)
+        btnDirect.TextColor3 = Color3.fromRGB(200, 220, 255)
+        btnTool.BackgroundColor3 = Color3.fromRGB(42, 42, 74)
+        btnTool.TextColor3 = Color3.fromRGB(140, 140, 180)
+        modeHint.Text = "Режим: прямое плавание"
+        modeHint.TextColor3 = Color3.fromRGB(80, 120, 200)
+    else
+        btnTool.BackgroundColor3 = Color3.fromRGB(34, 85, 204)
+        btnTool.TextColor3 = Color3.fromRGB(200, 220, 255)
+        btnDirect.BackgroundColor3 = Color3.fromRGB(42, 42, 74)
+        btnDirect.TextColor3 = Color3.fromRGB(140, 140, 180)
+        modeHint.Text = "Режим: выдать в инвентарь"
+        modeHint.TextColor3 = Color3.fromRGB(80, 120, 200)
+    end
+end
+
+toggleBtn.MouseButton1Click:Connect(function()
+    setSwim(not swimEnabled)
+end)
+
+btnDirect.MouseButton1Click:Connect(function()
+    setMode("direct")
+end)
+
+btnTool.MouseButton1Click:Connect(function()
+    setMode("tool")
+end)
+
+-- Минимизировать
+local collapsed = false
+minimizeBtn.MouseButton1Click:Connect(function()
+    collapsed = not collapsed
+    body.Visible = not collapsed
+    if collapsed then
+        frame.Size = UDim2.new(0, 230, 0, 32)
+        minimizeBtn.Text = "+"
+    else
+        frame.Size = UDim2.new(0, 230, 0, 155)
+        minimizeBtn.Text = "-"
+    end
+end)
+
+-- Закрыть — останавливает плавание и уничтожает GUI
+closeBtn.MouseButton1Click:Connect(function()
+    if swimEnabled then
+        if swimMode == "direct" then
+            stopSwimDirect()
+        else
+            tool.Parent = nil
+        end
+    end
+    tool:Destroy()
+    screenGui:Destroy()
+end)
+
+-- Tool логика (режим инвентарь)
+tool.Equipped:Connect(function()
+    if swimMode ~= "tool" then return end
+    startSwimDirect()
+end)
+
+tool.Unequipped:Connect(function()
+    if swimMode ~= "tool" then return end
+    stopSwimDirect()
+end)
